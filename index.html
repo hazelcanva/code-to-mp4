@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>renderAt(t) → MP4 Studio — Free Code-to-Video Converter</title>
+<meta name="description" content="Preview, scrub, and export deterministic 1080×1920 HTML/Three.js renderAt(t) animations directly to high-resolution H.264 MP4 in your browser.">
+<meta property="og:title" content="renderAt(t) → MP4 Studio">
+<meta property="og:description" content="Convert deterministic HTML & Three.js animations into 1080×1920 H.264 MP4 videos directly in your browser—100% free, no server required.">
+<meta property="og:type" content="website">
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg-main: #0f1215;
+    --bg-sidebar: #161b20;
+    --bg-input: #0d1013;
+    --border-subtle: #262e36;
+    --border-input: #2b343d;
+    --accent: #1f3e2d;
+    --accent-hover: #29523c;
+    --accent-bright: #38a169;
+    --text-primary: #e8edf2;
+    --text-muted: #8c98a4;
+    --text-error: #f87171;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    overflow: hidden;
+  }
+
+  /* Left Control Sidebar */
+  aside {
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-subtle);
+    padding: 24px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .brand h1 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--text-primary);
+  }
+
+  .brand p {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #9aa7b4;
+    letter-spacing: 0.2px;
+  }
+
+  input[type="file"],
+  select,
+  textarea {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-input);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.15s ease;
+  }
+
+  input[type="file"],
+  select {
+    padding: 9px 11px;
+  }
+
+  input[type="file"]::file-selector-button {
+    background: #232b33;
+    color: var(--text-primary);
+    border: 1px solid #34404b;
+    border-radius: 6px;
+    padding: 5px 10px;
+    margin-right: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    background: #2d3741;
+  }
+
+  textarea {
+    height: 200px;
+    padding: 11px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #cde3d5;
+    resize: vertical;
+  }
+
+  input[type="file"]:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent-bright);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-input);
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .checkbox-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent-bright);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .checkbox-row span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  button {
+    background: var(--accent);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  button.secondary {
+    background: #242d36;
+    border-color: #323e4a;
+  }
+
+  button.secondary:hover:not(:disabled) {
+    background: #2f3b47;
+  }
+
+  button:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Progress & Status */
+  .status-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+  }
+
+  .progress-wrap {
+    width: 100%;
+    height: 10px;
+    background: #1a2127;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #1f3e2d, #38a169);
+    border-radius: 999px;
+    transition: width 0.08s linear;
+  }
+
+  #status {
+    font-size: 12px;
+    color: #a3b1be;
+    line-height: 1.4;
+    min-height: 17px;
+  }
+
+  #status.error {
+    color: var(--text-error);
+  }
+
+  /* Exported Video Verification Player */
+  .export-preview {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+  }
+
+  .export-preview.visible {
+    display: flex;
+  }
+
+  .export-preview video {
+    width: 100%;
+    max-height: 220px;
+    border-radius: 8px;
+    background: #000;
+  }
+
+  .browser-note {
+    font-size: 11px;
+    color: #788591;
+    line-height: 1.45;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* Right Preview Stage */
+  main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    gap: 18px;
+    height: 100vh;
+    background: radial-gradient(circle at 50% 45%, #1a2026 0%, #0f1215 100%);
+  }
+
+  .viewport-shell {
+    width: 360px;
+    height: 640px;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid var(--border-input);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+    background: #080a0c;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+    gap: 10px;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .empty-badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(31, 62, 45, 0.35);
+    color: #86efac;
+    border: 1px solid rgba(56, 161, 105, 0.35);
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  #preview-frame {
+    width: 1080px;
+    height: 1920px;
+    border: none;
+    transform: scale(0.333333);
+    transform-origin: top left;
+    display: block;
+    background: transparent;
+  }
+
+  /* Playback Controls */
+  .controls {
+    width: 360px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+  }
+
+  #play-btn {
+    padding: 8px 14px;
+    min-width: 72px;
+    font-size: 12px;
+  }
+
+  #scrubber {
+    flex: 1;
+    accent-color: var(--accent-bright);
+    cursor: pointer;
+  }
+
+  #scrubber:disabled {
+    cursor: not-allowed;
+  }
+
+  #time-label {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #c2cdd8;
+    min-width: 84px;
+    text-align: right;
+  }
+
+  /* Responsive fallback for narrower screens */
+  @media (max-width: 860px) {
+    body {
+      grid-template-columns: 1fr;
+      overflow-y: auto;
+    }
+    aside {
+      height: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    main {
+      height: auto;
+      padding: 28px 16px 40px;
+    }
+  }
+</style>
+</head>
+<body>
+  <!-- Left Control Sidebar -->
+  <aside>
+    <div class="brand">
+      <h1>renderAt(t) → MP4 Studio</h1>
+      <p>Deterministic 1080×1920 HTML / Three.js preview &amp; H.264 MP4 exporter</p>
+    </div>
+
+    <div class="field">
+      <label for="file-input">Load HTML File (.html, .htm)</label>
+      <input type="file" id="file-input" accept=".html,.htm" />
+    </div>
+
+    <div class="field">
+      <label for="code-input">Or Paste Self-Contained HTML Code</label>
+      <textarea id="code-input" placeholder="Paste HTML exposing window.DURATION and window.renderAt(t)..."></textarea>
+    </div>
+
+    <div class="row">
+      <button id="load-btn" class="secondary">Load Into Preview</button>
+      <button id="demo-btn" class="secondary">Try 5s Sample</button>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="fps-select">Frame Rate (FPS)</label>
+        <select id="fps-select">
+          <option value="30" selected>30 fps</option>
+          <option value="60">60 fps</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bitrate-select">Video Bitrate</label>
+        <select id="bitrate-select">
+          <option value="8000000">8 Mbps (High)</option>
+          <option value="14000000" selected>14 Mbps (Ultra)</option>
+          <option value="20000000">20 Mbps (Master)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="encoder-mode">H.264 Encoder Compatibility</label>
+      <select id="encoder-mode">
+        <option value="no-preference" selected>Auto / Recommended (Best Compatibility)</option>
+        <option value="prefer-software">Software OpenH264</option>
+        <option value="prefer-hardware">Hardware GPU (Faster)</option>
+      </select>
+    </div>
+
+    <label class="checkbox-row" for="include-overlays">
+      <input type="checkbox" id="include-overlays" checked />
+      <span>Include HTML / SVG Overlays (Text, Labels, UI)</span>
+    </label>
+
+    <button id="export-btn" disabled>Export 1080×1920 MP4</button>
+
+    <div class="status-box">
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <div id="status">Upload an HTML file, paste code, or click "Try 5s Sample".</div>
+    </div>
+
+    <div class="export-preview" id="export-preview">
+      <label>Exported MP4 Preview</label>
+      <video id="exported-video" controls playsinline></video>
+      <button id="redownload-btn" class="secondary" disabled>Download Verified MP4</button>
+    </div>
+
+    <p class="browser-note">
+      Runs 100% locally in your browser via WebCodecs—your files never leave your device. Best experienced on desktop Google Chrome or Microsoft Edge.
+    </p>
+  </aside>
+
+  <!-- Right Preview Stage -->
+  <main>
+    <div class="viewport-shell">
+      <div class="empty-state" id="empty-state">
+        <span class="empty-badge">1080 × 1920 Portrait</span>
+        <p>Upload or paste your HTML animation on the left—or click <strong>Try 5s Sample</strong> to test MP4 export right away.</p>
+      </div>
+      <iframe id="preview-frame" sandbox="allow-scripts allow-same-origin" title="Animation Preview"></iframe>
+    </div>
+
+    <div class="controls">
+      <button id="play-btn" class="secondary" disabled>Play</button>
+      <input type="range" id="scrubber" min="0" max="30" step="0.01" value="0" disabled />
+      <span id="time-label">0.00 / 30.0s</span>
+    </div>
+  </main>
+
+<script type="module">
+import {
+  Output,
+  Mp4OutputFormat,
+  BufferTarget,
+  CanvasSource
+} from 'https://cdn.jsdelivr.net/npm/mediabunny@1.65.2/+esm';
+
+/* ============================================================================
+   DOM REFERENCES & APPLICATION STATE
+   ============================================================================ */
+const fileInput   = document.getElementById('file-input');
+const codeInput   = document.getElementById('code-input');
+const loadBtn     = document.getElementById('load-btn');
+const demoBtn     = document.getElementById('demo-btn');
+const exportBtn   = document.getElementById('export-btn');
+const playBtn     = document.getElementById('play-btn');
+const scrubber    = document.getElementById('scrubber');
+const timeLabel   = document.getElementById('time-label');
+const statusEl    = document.getElementById('status');
+const progressBar = document.getElementById('progress-bar');
+const fpsSelect   = document.getElementById('fps-select');
+const bitrateSel  = document.getElementById('bitrate-select');
+const encoderMode = document.getElementById('encoder-mode');
+const includeOvl  = document.getElementById('include-overlays');
+const frame       = document.getElementById('preview-frame');
+const emptyState  = document.getElementById('empty-state');
+const exportPrev  = document.getElementById('export-preview');
+const exportedVid = document.getElementById('exported-video');
+const redownload  = document.getElementById('redownload-btn');
+
+let duration = 30;
+let currentTime = 0;
+let playing = false;
+let exporting = false;
+let lastTs = 0;
+let rafId = null;
+let lastExportUrl = null;
+let lastExportName = 'animation.mp4';
+
+/* ============================================================================
+   BUILT-IN 5-SECOND SAMPLE DEMO (Lets visitors test the studio in 1 click)
+   ============================================================================ */
+const SAMPLE_DEMO_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #F6F8FA 0%, #E3E8EC 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+  .bar { position: absolute; top: 0; left: 0; height: 10px; background: #1F3E2D; width: 0%; }
+  .header {
+    position: absolute; top: 110px; left: 72px; right: 72px; text-align: center;
+  }
+  .tag {
+    display: inline-block; padding: 10px 24px; border-radius: 999px;
+    background: rgba(31, 62, 45, 0.12); color: #1F3E2D;
+    font-size: 22px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  }
+  h1 {
+    margin-top: 22px; font-size: 68px; font-weight: 800; color: #131816;
+    letter-spacing: -1.5px; line-height: 1.08;
+  }
+  .card {
+    position: absolute; left: 72px; right: 72px; bottom: 110px;
+    padding: 36px 42px; border-radius: 28px;
+    background: rgba(255, 255, 255, 0.94); border: 2px solid rgba(31, 62, 45, 0.18);
+    box-shadow: 0 20px 50px rgba(15, 24, 19, 0.10);
+  }
+  .card-title { font-size: 38px; font-weight: 800; color: #131816; margin-bottom: 8px; }
+  .card-sub { font-size: 26px; color: #4C5B54; font-weight: 500; }
+</style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <div class="bar" id="bar"></div>
+  <div class="header">
+    <div class="tag">renderAt(t) Sample Demo</div>
+    <h1>1080×1920 Portrait<br>MP4 Export Test</h1>
+  </div>
+  <div class="card">
+    <div class="card-title" id="ct">Frame-Accurate Rendering</div>
+    <div class="card-sub" id="cs">Canvas animation + HTML text overlays exported cleanly to H.264 MP4.</div>
+  </div>
+<script>
+  window.DURATION = 5;
+  const c = document.getElementById('c');
+  const ctx = c.getContext('2d');
+  const bar = document.getElementById('bar');
+  const ct = document.getElementById('ct');
+
+  window.renderAt = function(t) {
+    const p = Math.max(0, Math.min(1, t / window.DURATION));
+    bar.style.width = (p * 100).toFixed(2) + '%';
+    ct.textContent = 'Deterministic Time: ' + t.toFixed(2) + 's / 5.00s';
+
+    ctx.clearRect(0, 0, 1080, 1920);
+    const cx = 540, cy = 960;
+
+    // Orbiting rings
+    for (let i = 0; i < 4; i++) {
+      const r = 140 + i * 75;
+      const a = p * Math.PI * 2 * (i % 2 === 0 ? 1 : -1) + i * 0.8;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.strokeStyle = i === 1 ? '#1F3E2D' : 'rgba(31, 62, 45, 0.25)';
+      ctx.lineWidth = i === 1 ? 18 : 8;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 1.45);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Center rotating rounded square
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(p * Math.PI * 2);
+    ctx.fillStyle = '#1F3E2D';
+    ctx.beginPath();
+    ctx.roundRect(-85, -85, 170, 170, 32);
+    ctx.fill();
+    ctx.restore();
+  };
+  window.renderAt(0);
+<\/script>
+</body>
+</html>`;
+
+/* ============================================================================
+   DOM + SVG OVERLAY RASTERIZER (SVG <foreignObject> Compositing)
+   ============================================================================ */
+const xmlSerializer = new XMLSerializer();
+
+/**
+ * Rasterizes either the static background layer ('background') behind the
+ * WebGL canvas or the live HTML/SVG overlay layer ('overlay') above it into
+ * an HTMLImageElement so it can be composited cleanly onto the export canvas.
+ */
+async function rasterizeDomLayer(win, width, height, mode) {
+  const clone = win.document.documentElement.cloneNode(true);
+
+  // Strip scripts, external links, and non-visual head tags for clean XHTML
+  clone.querySelectorAll('script, link, meta, title').forEach((el) => el.remove());
+
+  // Tag the WebGL/2D canvas and its ancestor chain (e.g. #stage, body, html)
+  const clonedCanvas = clone.querySelector('canvas');
+  if (clonedCanvas) {
+    clonedCanvas.setAttribute('data-export-canvas', '1');
+    let parent = clonedCanvas.parentElement;
+    while (parent) {
+      parent.setAttribute('data-export-bg', '1');
+      parent = parent.parentElement;
+    }
+  }
+
+  // Inject pass-specific visibility/background rules
+  const styleEl = win.document.createElement('style');
+  if (mode === 'background') {
+    styleEl.textContent = `
+      * { visibility: hidden !important; }
+      [data-export-bg="1"] { visibility: visible !important; }
+      [data-export-canvas="1"] { visibility: hidden !important; }
+    `;
+  } else {
+    styleEl.textContent = `
+      [data-export-bg="1"] {
+        background: transparent !important;
+        background-color: transparent !important;
+        background-image: none !important;
+      }
+      [data-export-canvas="1"] { visibility: hidden !important; }
+    `;
+  }
+
+  const head = clone.querySelector('head') || clone.insertBefore(win.document.createElement('head'), clone.firstChild);
+  head.appendChild(styleEl);
+
+  const xhtml = xmlSerializer.serializeToString(clone);
+  const svgMarkup =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+    `<foreignObject x="0" y="0" width="100%" height="100%">${xhtml}</foreignObject>` +
+    `</svg>`;
+
+  const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+  const svgUrl = URL.createObjectURL(svgBlob);
+
+  try {
+    const img = new Image();
+    img.width = width;
+    img.height = height;
+    img.src = svgUrl;
+    await img.decode();
+    return img;
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
+}
+
+/* ============================================================================
+   MP4 CONTAINER & PLAYBACK VERIFICATION
+   ============================================================================ */
+/**
+ * Inspects the finalized MP4 ArrayBuffer to confirm:
+ * 1. Genuine MP4 container (ftyp box at offset 0)
+ * 2. Fast-start layout (moov atom appears before mdat atom)
+ * 3. Presence of avc1 + avcC boxes inside moov
+ */
+function verifyMp4Buffer(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  if (bytes.length < 32) {
+    return { ok: false, reason: 'MP4 file is empty or truncated.' };
+  }
+
+  const readType = (pos) => String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+
+  let offset = 0;
+  let ftypPos = -1;
+  let moovPos = -1;
+  let moovEnd = -1;
+  let mdatPos = -1;
+
+  while (offset + 8 <= bytes.length) {
+    let size = view.getUint32(offset, false);
+    const type = readType(offset + 4);
+    if (size === 1 && offset + 16 <= bytes.length) {
+      size = Number(view.getBigUint64(offset + 8, false));
+    } else if (size === 0) {
+      size = bytes.length - offset;
+    }
+    if (size < 8 || offset + size > bytes.length) break;
+
+    if (type === 'ftyp' && ftypPos === -1) ftypPos = offset;
+    if (type === 'moov' && moovPos === -1) {
+      moovPos = offset;
+      moovEnd = offset + size;
+    }
+    if (type === 'mdat' && mdatPos === -1) mdatPos = offset;
+
+    offset += size;
+  }
+
+  if (ftypPos !== 0) return { ok: false, reason: 'Missing MP4 ftyp header at byte 0.' };
+  if (moovPos === -1 || mdatPos === -1) return { ok: false, reason: 'Missing moov or mdat atom.' };
+
+  const moovStr = new TextDecoder('latin1').decode(bytes.subarray(moovPos, moovEnd));
+  const hasAvc1 = moovStr.includes('avc1');
+  const hasAvcC = moovStr.includes('avcC');
+  if (!hasAvc1 || !hasAvcC) {
+    return { ok: false, reason: 'MP4 moov atom is missing H.264 avc1/avcC decoder configuration.' };
+  }
+
+  return {
+    ok: true,
+    fastStart: moovPos < mdatPos,
+    hasAvc1,
+    hasAvcC
+  };
+}
+
+/**
+ * Verifies the exported Blob loads cleanly in the browser's native <video> element.
+ */
+function verifyVideoElementPlayback(videoEl, url, expectedW, expectedH) {
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      videoEl.removeEventListener('loadedmetadata', onLoaded);
+      videoEl.removeEventListener('error', onError);
+    };
+    const onLoaded = () => {
+      cleanup();
+      if (videoEl.videoWidth === expectedW && videoEl.videoHeight === expectedH) {
+        resolve({ width: videoEl.videoWidth, height: videoEl.videoHeight, duration: videoEl.duration });
+      } else {
+        reject(new Error(`Decoded dimensions mismatch (${videoEl.videoWidth}×${videoEl.videoHeight}).`));
+      }
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error('Browser video decoder could not open the generated MP4.'));
+    };
+    videoEl.addEventListener('loadedmetadata', onLoaded);
+    videoEl.addEventListener('error', onError);
+    videoEl.src = url;
+    videoEl.load();
+  });
+}
+
+redownload.addEventListener('click', () => {
+  if (!lastExportUrl) return;
+  const link = document.createElement('a');
+  link.href = lastExportUrl;
+  link.download = lastExportName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+});
+
+/* ============================================================================
+   UI HELPERS
+   ============================================================================ */
+function setStatus(message, isError = false) {
+  statusEl.textContent = message;
+  statusEl.classList.toggle('error', isError);
+}
+
+function updateTimeUI(t) {
+  scrubber.value = t;
+  timeLabel.textContent = `${t.toFixed(2)} / ${duration.toFixed(1)}s`;
+}
+
+function stopPlayback() {
+  playing = false;
+  playBtn.textContent = 'Play';
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+}
+
+function startPlayback() {
+  if (exporting || playing) return;
+  const win = frame.contentWindow;
+  if (!win || typeof win.renderAt !== 'function') {
+    setStatus('Cannot play: no valid animation with window.renderAt(t) is loaded.', true);
+    return;
+  }
+  playing = true;
+  playBtn.textContent = 'Pause';
+  lastTs = 0;
+  rafId = requestAnimationFrame(previewLoop);
+}
+
+function renderFrameAt(t) {
+  const win = frame.contentWindow;
+  if (!win || typeof win.renderAt !== 'function') {
+    stopPlayback();
+    setStatus('Render error: window.renderAt(t) is no longer available.', true);
+    return false;
+  }
+  try {
+    win.renderAt(t);
+    return true;
+  } catch (err) {
+    stopPlayback();
+    setStatus(`Render error at ${t.toFixed(2)}s: ${err?.message || String(err)}`, true);
+    return false;
+  }
+}
+
+/* ============================================================================
+   LOAD HTML INTO SANDBOXED IFRAME
+   ============================================================================ */
+function loadHTML(htmlSource) {
+  if (!htmlSource || !htmlSource.trim()) {
+    setStatus('Please paste HTML code or choose a file first.', true);
+    return;
+  }
+
+  if (exporting) {
+    setStatus('Please wait for the current MP4 export to finish before loading new code.', true);
+    return;
+  }
+
+  stopPlayback();
+  playBtn.disabled = true;
+  scrubber.disabled = true;
+  exportBtn.disabled = true;
+  progressBar.style.width = '0%';
+  setStatus('Loading animation into preview...');
+
+  let loadTimeoutId = setTimeout(() => {
+    setStatus('Preview load timed out. Check for syntax errors, infinite loops, or blocked external scripts.', true);
+  }, 15000);
+
+  frame.onerror = () => {
+    clearTimeout(loadTimeoutId);
+    setStatus('Failed to load HTML into the preview frame.', true);
+  };
+
+  frame.onload = () => {
+    clearTimeout(loadTimeoutId);
+    try {
+      const win = frame.contentWindow;
+      if (!win) {
+        setStatus('Error: Preview frame window is inaccessible.', true);
+        return;
+      }
+
+      // Surface any uncaught runtime or async errors thrown inside the loaded HTML
+      win.addEventListener('error', (event) => {
+        stopPlayback();
+        const msg = event?.error?.message || event?.message || 'Unknown script error';
+        setStatus(`Animation script error: ${msg}`, true);
+      });
+
+      win.addEventListener('unhandledrejection', (event) => {
+        stopPlayback();
+        const msg = event?.reason?.message || String(event?.reason || 'Unhandled promise rejection');
+        setStatus(`Animation async error: ${msg}`, true);
+      });
+
+      if (typeof win.renderAt !== 'function') {
+        setStatus('Error: window.renderAt(t) was not found. Make sure your HTML defines window.renderAt(t) and has no script or import errors.', true);
+        return;
+      }
+
+      const rawDuration = Number(win.DURATION);
+      const hasValidDuration = Number.isFinite(rawDuration) && rawDuration > 0;
+      duration = hasValidDuration ? rawDuration : 30;
+      currentTime = 0;
+
+      scrubber.min = '0';
+      scrubber.max = String(duration);
+      scrubber.step = '0.01';
+      scrubber.disabled = false;
+      playBtn.disabled = false;
+      emptyState.style.display = 'none';
+
+      const hasCanvas = Boolean(win.document.querySelector('canvas'));
+      exportBtn.disabled = !hasCanvas;
+
+      // Render initial frame safely before auto-playing
+      const renderedOk = renderFrameAt(0);
+      updateTimeUI(0);
+      if (!renderedOk) {
+        exportBtn.disabled = true;
+        return;
+      }
+
+      if (!hasCanvas) {
+        setStatus(`Playing preview (${duration}s) — warning: no <canvas> found, so MP4 export is disabled.`, true);
+      } else if (!hasValidDuration) {
+        setStatus(`Playing preview (window.DURATION missing, defaulted to ${duration}s). Ready to export MP4.`);
+      } else {
+        setStatus(`Playing preview — ${duration}s duration detected. Scrub or click Export MP4 anytime.`);
+      }
+
+      // Automatically start preview playback once loaded
+      startPlayback();
+    } catch (err) {
+      stopPlayback();
+      setStatus(`Failed to initialize preview: ${err?.message || String(err)}`, true);
+    }
+  };
+
+  try {
+    frame.srcdoc = htmlSource;
+  } catch (err) {
+    clearTimeout(loadTimeoutId);
+    setStatus(`Could not load HTML source: ${err?.message || String(err)}`, true);
+  }
+}
+
+/* ============================================================================
+   FILE UPLOAD, PASTE & DEMO HANDLERS
+   ============================================================================ */
+fileInput.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    codeInput.value = text;
+    loadHTML(text);
+  } catch (err) {
+    setStatus(`Could not read file: ${err.message}`, true);
+  }
+});
+
+loadBtn.addEventListener('click', () => {
+  loadHTML(codeInput.value);
+});
+
+demoBtn.addEventListener('click', () => {
+  codeInput.value = SAMPLE_DEMO_HTML;
+  loadHTML(SAMPLE_DEMO_HTML);
+});
+
+/* ============================================================================
+   PREVIEW PLAYBACK & TIMELINE SCRUBBING
+   ============================================================================ */
+function previewLoop(ts) {
+  if (!playing) return;
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min((ts - lastTs) / 1000, 0.25);
+  lastTs = ts;
+
+  currentTime += dt;
+  if (currentTime > duration) {
+    currentTime = 0;
+  }
+
+  if (!renderFrameAt(currentTime)) {
+    return;
+  }
+  updateTimeUI(currentTime);
+  rafId = requestAnimationFrame(previewLoop);
+}
+
+playBtn.addEventListener('click', () => {
+  if (exporting) return;
+  if (playing) {
+    stopPlayback();
+  } else {
+    startPlayback();
+  }
+});
+
+scrubber.addEventListener('input', () => {
+  if (exporting) return;
+  stopPlayback();
+  currentTime = parseFloat(scrubber.value) || 0;
+  if (renderFrameAt(currentTime)) {
+    updateTimeUI(currentTime);
+  }
+});
+
+scrubber.addEventListener('input', () => {
+  if (exporting) return;
+  stopPlayback();
+  currentTime = parseFloat(scrubber.value) || 0;
+  renderFrameAt(currentTime);
+  updateTimeUI(currentTime);
+});
+
+/* ============================================================================
+   DETERMINISTIC HIGH-RES MP4 EXPORT (Mediabunny + WebCodecs H.264)
+   ============================================================================ */
+exportBtn.addEventListener('click', async () => {
+  if (exporting) return;
+
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
+    setStatus('WebCodecs API is not supported in this browser. Please use Chrome or Edge.', true);
+    return;
+  }
+
+  const win = frame.contentWindow;
+  if (!win || typeof win.renderAt !== 'function') {
+    setStatus('No valid animation loaded.', true);
+    return;
+  }
+
+  const canvas = win.document.querySelector('canvas');
+  if (!canvas) {
+    setStatus('Error: No <canvas> element found inside the animation.', true);
+    return;
+  }
+
+  stopPlayback();
+  exporting = true;
+  exportBtn.disabled = true;
+  playBtn.disabled = true;
+  scrubber.disabled = true;
+  loadBtn.disabled = true;
+  demoBtn.disabled = true;
+  fileInput.disabled = true;
+  redownload.disabled = true;
+  exportPrev.classList.remove('visible');
+
+  // Ensure even dimensions required by H.264 / YUV 4:2:0 decoders
+  const rawW = canvas.width || 1080;
+  const rawH = canvas.height || 1920;
+  const width = rawW - (rawW % 2);
+  const height = rawH - (rawH % 2);
+  const fps = parseInt(fpsSelect.value, 10) || 30;
+  const bitrate = parseInt(bitrateSel.value, 10) || 14000000;
+  const totalFrames = Math.ceil(duration * fps);
+  const frameDurationSec = 1 / fps;
+  const hwAccel = encoderMode.value || 'no-preference';
+  const overlaysEnabled = includeOvl.checked;
+
+  // Offscreen opaque 2D canvas to composite background + WebGL/2D + HTML/SVG overlays
+  const captureCanvas = document.createElement('canvas');
+  captureCanvas.width = width;
+  captureCanvas.height = height;
+  const captureCtx = captureCanvas.getContext('2d', { alpha: false });
+  const bgStyle = win.getComputedStyle(win.document.body).backgroundColor;
+  const fillBg = bgStyle && bgStyle !== 'rgba(0, 0, 0, 0)' && bgStyle !== 'transparent'
+    ? bgStyle
+    : '#EAEDF0';
+
+  // Capture static CSS background (e.g., studio radial gradient) once before the loop
+  let bgCanvas = null;
+  if (overlaysEnabled) {
+    setStatus('Preparing background and HTML/SVG overlay compositor...');
+    try {
+      const bgImg = await rasterizeDomLayer(win, width, height, 'background');
+      bgCanvas = document.createElement('canvas');
+      bgCanvas.width = width;
+      bgCanvas.height = height;
+      const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+      bgCtx.fillStyle = fillBg;
+      bgCtx.fillRect(0, 0, width, height);
+      bgCtx.drawImage(bgImg, 0, 0, width, height);
+    } catch {
+      bgCanvas = null;
+    }
+  }
+
+  let output = null;
+
+  try {
+    output = new Output({
+      format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
+      target: new BufferTarget()
+    });
+
+    const videoSource = new CanvasSource(captureCanvas, {
+      codec: 'avc',
+      bitrate,
+      keyFrameInterval: 2,
+      hardwareAcceleration: hwAccel,
+      alpha: 'discard'
+    });
+
+    output.addVideoTrack(videoSource, { frameRate: fps });
+    await output.start();
+
+    progressBar.style.width = '0%';
+    const layerLabel = overlaysEnabled ? '3D + Text/UI Overlays' : 'Canvas Only';
+    setStatus(`Encoding ${totalFrames} frames · H.264 · ${layerLabel} · ${width}×${height} @ ${fps}fps...`);
+
+    for (let i = 0; i < totalFrames; i++) {
+      const t = i / fps;
+      win.renderAt(t);
+
+      // Allow WebGL/2D draw call and DOM overlay updates to flush
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      // Layer 1: Background (preserves CSS radial gradients behind transparent canvas)
+      if (bgCanvas) {
+        captureCtx.drawImage(bgCanvas, 0, 0, width, height);
+      } else {
+        captureCtx.fillStyle = fillBg;
+        captureCtx.fillRect(0, 0, width, height);
+      }
+
+      // Layer 2: Main WebGL / 2D canvas
+      captureCtx.drawImage(canvas, 0, 0, width, height);
+
+      // Layer 3: HTML & SVG overlays (title, progress bar, callouts, leader lines, captions, stats)
+      if (overlaysEnabled) {
+        const overlayImg = await rasterizeDomLayer(win, width, height, 'overlay');
+        captureCtx.drawImage(overlayImg, 0, 0, width, height);
+      }
+
+      // Mediabunny handles VideoFrame creation, H.264 profile/level, avcC, and backpressure
+      await videoSource.add(t, frameDurationSec, { keyFrame: i % (fps * 2) === 0 });
+
+      const pct = ((i + 1) / totalFrames) * 100;
+      progressBar.style.width = `${pct.toFixed(1)}%`;
+
+      if (i % 5 === 0 || i === totalFrames - 1) {
+        currentTime = t;
+        updateTimeUI(t);
+        setStatus(`Encoding frame ${i + 1} / ${totalFrames} (${pct.toFixed(0)}%) · ${layerLabel}`);
+      }
+    }
+
+    setStatus('Finalizing fast-start MP4 container...');
+    await output.finalize();
+
+    const mp4Buffer = output.target.buffer;
+    if (!mp4Buffer || mp4Buffer.byteLength === 0) {
+      throw new Error('Finalized MP4 buffer is empty.');
+    }
+
+    const verification = verifyMp4Buffer(mp4Buffer);
+    if (!verification.ok) {
+      throw new Error(`MP4 verification failed: ${verification.reason}`);
+    }
+
+    if (lastExportUrl) {
+      URL.revokeObjectURL(lastExportUrl);
+    }
+    const blob = new Blob([mp4Buffer], { type: 'video/mp4' });
+    lastExportUrl = URL.createObjectURL(blob);
+    lastExportName = `animation_${width}x${height}_${fps}fps.mp4`;
+
+    setStatus('Verifying finalized MP4 playback and dimensions...');
+    await verifyVideoElementPlayback(exportedVid, lastExportUrl, width, height);
+    exportPrev.classList.add('visible');
+    redownload.disabled = false;
+
+    const link = document.createElement('a');
+    link.href = lastExportUrl;
+    link.download = lastExportName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+    const fastStartLabel = verification.fastStart ? 'fast-start (moov<mdat)' : 'standard';
+    setStatus(`Verified MP4 ready! ${sizeMB} MB · H.264 (AVC) · ${width}×${height} @ ${fps}fps · ${fastStartLabel}`);
+  } catch (err) {
+    setStatus(`Export failed: ${err.message}`, true);
+  } finally {
+    exporting = false;
+    exportBtn.disabled = false;
+    playBtn.disabled = false;
+    scrubber.disabled = false;
+    loadBtn.disabled = false;
+    demoBtn.disabled = false;
+    fileInput.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
